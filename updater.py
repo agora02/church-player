@@ -13,7 +13,7 @@ import subprocess
 import zipfile
 import shutil
 
-CURRENT_VERSION = "2.2.3"
+CURRENT_VERSION = "2.2.4"
 GITHUB_REPO_API = "https://api.github.com/repos/agora02/church-player/releases/latest"
 
 def parse_ver(v_str):

@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCloseUpdateModal = document.getElementById('btnCloseUpdateModal');
 
   let pendingDownloadUrl = null;
-  let currentAppVersion = '2.2.3';
+  let currentAppVersion = '2.2.4';
 
   // Convert raw Windows local path to a safe file:// URL
   function toMediaUrl(rawPath) {
@@ -176,13 +176,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateAudioRouting() {
     if (isLiveConnected) {
-      // Live Window is connected: MUTE local controller so ONLY 1 sound output goes to Projector/Mixer
+      // Live Window is connected: MUTE local controller & pause duplicate controller visualizer
       pgmVideo.muted = true;
       pgmAudio.muted = true;
+      pgmVis.stop();
     } else {
       // Standalone mode: keep controller unmuted
       pgmVideo.muted = false;
       pgmAudio.muted = false;
+      if (currentMode === 'audio' && currentPgmIndex >= 0) {
+        pgmVis.start();
+      }
     }
   }
 
@@ -193,13 +197,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
-  function updateAmbientColor(type) {
-    if (!ambientGlow) return;
-    if (type === 'video') {
-      ambientGlow.style.background = 'radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(99, 102, 241, 0.1) 50%, transparent 70%)';
-    } else {
-      ambientGlow.style.background = 'radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, rgba(236, 72, 153, 0.12) 50%, transparent 70%)';
-    }
+  function updateAmbientColor() {
+    // Ambient glow disabled for zero-lag lightweight rendering
   }
 
   // Load Screens list dynamically (Hot-Plug Support)
@@ -252,7 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
       pvwVideo.classList.add('hidden');
       pvwCanvas.classList.remove('hidden');
       pvwStandby.classList.add('hidden');
-      pvwVis.start();
+      pvwVis.stop();
+      pvwVis.renderOnce();
     }
 
     document.querySelectorAll('.cue-item').forEach((el, idx) => {
@@ -285,7 +285,12 @@ document.addEventListener('DOMContentLoaded', () => {
       pgmVideo.classList.add('hidden');
       pgmCanvas.classList.remove('hidden');
       pgmStandby.classList.add('hidden');
-      pgmVis.start();
+      if (isLiveConnected) {
+        pgmVis.stop();
+        pgmVis.renderOnce();
+      } else {
+        pgmVis.start();
+      }
     }
 
     topNowPlayingText.textContent = `▶ ${item.title}`;
@@ -483,6 +488,8 @@ document.addEventListener('DOMContentLoaded', () => {
   selVisTheme.onchange = () => {
     pvwVis.setTheme(selVisTheme.value);
     pgmVis.setTheme(selVisTheme.value);
+    if (!pvwCanvas.classList.contains('hidden')) pvwVis.renderOnce();
+    if (!pgmCanvas.classList.contains('hidden') && isLiveConnected) pgmVis.renderOnce();
     sync.updateState({ visualizerTheme: selVisTheme.value });
   };
 
