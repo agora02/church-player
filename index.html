@@ -18,7 +18,7 @@
       <div class="brand-info">
         <div class="brand-row">
           <span class="brand-name">CHURCH STUDIO</span>
-          <span class="pill-badge" id="btnCheckUpdate" title="클릭하여 신규 버전 업데이트 확인">v2.2.4 ✨</span>
+          <span class="pill-badge" id="btnCheckUpdate" title="클릭하여 신규 버전 업데이트 확인">v2.3.0</span>
         </div>
         <span class="brand-meta">Smart Worship Media Console</span>
       </div>
@@ -45,7 +45,7 @@
 
       <button id="btnOpenLive" class="btn-glow-primary" title="선택한 모니터로 실시간 화면을 송출합니다">
         <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" x2="2.01" y1="20" y2="20"/></svg>
-        <span id="btnLiveText">🚀 송출 시작</span>
+        <span id="btnLiveText">송출 시작</span>
       </button>
 
       <!-- Custom OS Window Buttons -->
@@ -151,8 +151,8 @@
         <div class="console-transport-row">
           <!-- Left: Segment Mode Switcher -->
           <div class="segment-pill-group">
-            <button id="btnModeVideo" class="segment-pill active">🎬 비디오</button>
-            <button id="btnModeMusic" class="segment-pill">🎵 찬양 BGM</button>
+            <button id="btnModeVideo" class="segment-pill active">비디오</button>
+            <button id="btnModeMusic" class="segment-pill">오디오</button>
           </div>
 
           <!-- Center: Main Play Controls -->
@@ -217,7 +217,7 @@
             <svg class="emergency-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
             <div class="emergency-btn-text">
               <span class="btn-head">멘트 덕킹</span>
-              <span class="btn-shortcut">단축키 D</span>
+              <span class="btn-shortcut">D</span>
             </div>
           </button>
 
@@ -225,7 +225,7 @@
             <svg class="emergency-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
             <div class="emergency-btn-text">
               <span class="btn-head">대기 로고</span>
-              <span class="btn-shortcut">단축키 L</span>
+              <span class="btn-shortcut">L</span>
             </div>
           </button>
 
@@ -233,7 +233,7 @@
             <svg class="emergency-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" x2="19.07" y1="4.93" y2="19.07"/></svg>
             <div class="emergency-btn-text">
               <span class="btn-head">블랙아웃</span>
-              <span class="btn-shortcut">단축키 B</span>
+              <span class="btn-shortcut">B</span>
             </div>
           </button>
         </div>
@@ -261,7 +261,7 @@
   <!-- Glassmorphic Update Modal Dialog -->
   <div id="updateModal" class="update-modal-backdrop hidden">
     <div class="update-modal-card">
-      <div class="update-modal-badge">✨ NEW UPDATE</div>
+      <div class="update-modal-badge">NEW UPDATE</div>
       <h3 class="update-modal-title" id="updateTitle">새로운 버전이 있습니다!</h3>
       <p class="update-modal-version" id="updateVersionText">최신 버전: v2.1.0 (현재 v2.0.0)</p>
       <div class="update-modal-notes" id="updateNotes">
@@ -272,7 +272,7 @@
         <span class="update-progress-label" id="updateProgressLabel">업데이트 패키지를 다운로드 중...</span>
       </div>
       <div class="update-modal-actions" id="updateModalActions">
-        <button id="btnStartUpdate" class="btn-update-now">🚀 지금 바로 자동 업데이트</button>
+        <button id="btnStartUpdate" class="btn-update-now">자동 업데이트</button>
         <button id="btnCloseUpdateModal" class="btn-update-dismiss">나중에 하기</button>
       </div>
     </div>

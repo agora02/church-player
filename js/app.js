@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCloseUpdateModal = document.getElementById('btnCloseUpdateModal');
 
   let pendingDownloadUrl = null;
-  let currentAppVersion = '2.2.4';
+  let currentAppVersion = '2.3.0';
 
   // Convert raw Windows local path to a safe file:// URL
   function toMediaUrl(rawPath) {
@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const v = await window.pywebview.api.get_version();
         if (v) {
           currentAppVersion = v;
-          btnCheckUpdate.textContent = `v${v} ✨`;
+          btnCheckUpdate.textContent = `v${v}`;
         }
       } catch (e) {}
     }
@@ -561,7 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const badgeSpan = document.createElement('span');
       badgeSpan.className = `cue-type-badge ${item.type}`;
-      badgeSpan.textContent = item.type === 'video' ? '🎬 비디오' : '🎵 찬양';
+      badgeSpan.textContent = item.type === 'video' ? 'VID' : 'AUD';
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 'cue-title';
@@ -720,11 +720,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.connected) {
         liveDot.classList.add('live');
         btnOpenLive.classList.add('active');
-        btnLiveText.textContent = '🔴 송출창 켜짐';
+        btnLiveText.textContent = '송출 중';
       } else {
         liveDot.classList.remove('live');
         btnOpenLive.classList.remove('active');
-        btnLiveText.textContent = '🚀 송출 시작';
+        btnLiveText.textContent = '송출 시작';
       }
     }
   });
