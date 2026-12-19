@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Single state object
   const state = {
-    version: '3.0.0',
+    version: '3.0.1',
     playlist: [],
     pvwIndex: -1,
     pgmIndex: -1,
@@ -386,11 +386,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (el.paused) {
       el.play().catch(() => {});
       setPlayIcon(true);
-      sync.updateState({ isPlaying: true });
+      sync.updateState({ isPlaying: true, currentTime: el.currentTime || 0 });
     } else {
       el.pause();
       setPlayIcon(false);
-      sync.updateState({ isPlaying: false });
+      sync.updateState({ isPlaying: false, currentTime: el.currentTime || 0 });
     }
   }
 
@@ -427,7 +427,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Controls
   btnPlayPause.onclick = togglePlay;
-  btnCut.onclick = () => cutToPgm(state.pvwIndex >= 0 ? state.pvwIndex : 0, true);
+  btnCut.onclick = () => {
+    if (state.playlist.length === 0) return;
+    cutToPgm(state.pvwIndex >= 0 ? state.pvwIndex : 0, true);
+  };
 
   seekSlider.oninput = () => {
     state.isSeeking = true;
@@ -484,7 +487,16 @@ document.addEventListener('DOMContentLoaded', () => {
   btnLogoScreen.onclick = () => {
     state.isLogo = !state.isLogo;
     btnLogoScreen.classList.toggle('active', state.isLogo);
-    sync.updateState({ isLogo: state.isLogo });
+    if (state.isLogo) {
+      pgmStandby.classList.remove('hidden');
+    } else if (state.pgmIndex >= 0) {
+      pgmStandby.classList.add('hidden');
+    }
+    const el = getActiveEl();
+    sync.updateState({
+      isLogo: state.isLogo,
+      currentTime: Number.isFinite(el.currentTime) ? el.currentTime : 0
+    });
   };
   btnBlackout.onclick = () => {
     state.isBlackout = !state.isBlackout;
@@ -700,6 +712,17 @@ document.addEventListener('DOMContentLoaded', () => {
   sync.subscribe((type, data) => {
     if (type === 'LIVE_STATUS_CHANGE') {
       setLiveUI(data.connected);
+    } else if (type === 'REQUEST_STATE') {
+      // Refresh live playback time before sync replies to newly opened live window
+      const el = getActiveEl();
+      sync.lastState = {
+        ...sync.lastState,
+        currentTime: Number.isFinite(el.currentTime) ? el.currentTime : 0,
+        isPlaying: Boolean(el.src && !el.paused),
+        volume: getFinalVolume(),
+        isLogo: state.isLogo,
+        isBlackout: state.isBlackout
+      };
     }
   });
 

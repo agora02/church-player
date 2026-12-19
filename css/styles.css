@@ -828,17 +828,21 @@ kbd {
 .title-row .desk-input { flex: 1; }
 
 /* ==========================================================================
-   5. Live Display Screen (live.html)
+   5. Live Display Screen (live.html) — Showtime-safe full viewport layering
    ========================================================================== */
 .live-body {
   margin: 0;
   padding: 0;
+  width: 100vw;
+  height: 100vh;
   background: #000000;
   overflow: hidden;
   cursor: none;
 }
+.live-screen-root,
 .live-stage {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100vw;
   height: 100vh;
   background: #000000;
@@ -847,15 +851,19 @@ kbd {
   justify-content: center;
   overflow: hidden;
 }
-.live-fullscreen-media, .live-fullscreen-canvas {
+.live-fullscreen-media,
+.live-fullscreen-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  background: #000000;
+  z-index: 1;
 }
+.live-standby-fullscreen,
 .live-standby-screen {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: #09090b;
   display: flex;
@@ -864,13 +872,44 @@ kbd {
   justify-content: center;
   text-align: center;
   color: #f4f4f5;
-  gap: 12px;
+  z-index: 20;
 }
+.live-logo-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px;
+}
+.hero-logo-img {
+  width: 96px;
+  height: 96px;
+  border-radius: 18px;
+}
+.hero-church-name {
+  font-size: clamp(28px, 4vw, 56px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f4f4f5;
+}
+.hero-worship-text {
+  font-size: clamp(16px, 2vw, 28px);
+  color: #a1a1aa;
+}
+.hero-tag {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: 0.14em;
+  color: #52525b;
+}
+.cinema-blackout-screen,
 .blackout-screen {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: #000000;
-  z-index: 50;
+  z-index: 999;
 }
 
 /* ==========================================================================

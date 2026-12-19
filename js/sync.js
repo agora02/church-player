@@ -111,7 +111,8 @@ class MediaSync {
         this.notify('LIVE_STATUS_CHANGE', { connected: true, liveInfo: data });
       }
     } else if (type === 'REQUEST_STATE' && !this.isLiveWindow) {
-      // Controller responds with full state
+      // Controller responds with live state (fresh currentTime & play state)
+      this.notify('REQUEST_STATE', {});
       this.send('STATE_UPDATE', this.lastState);
     } else {
       // Specific commands (PLAY, PAUSE, SEEK, DUCK, etc.)
