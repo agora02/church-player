@@ -1,19 +1,21 @@
 /**
- * Church Studio Pro - Controller Script with Dynamic Monitor Selection
- * Enhanced with Memory Cleanup, Input Isolation & Hot-Plug Screen Detection
+ * Church Media Master v3.0.0 — Broadcast Desk Controller
+ * Clean single-state architecture: PVW | CUT | PGM + Cue Table + Tabbed Settings
  */
 document.addEventListener('DOMContentLoaded', () => {
   const sync = new MediaSync(false);
   const displayManager = new DisplayManager();
   displayManager.init();
 
-  // Elements
+  // DOM refs
+  const pgmPane = document.getElementById('pgmPane');
   const pgmVideo = document.getElementById('pgmVideo');
   const pgmAudio = document.getElementById('pgmAudio');
   const pgmCanvas = document.getElementById('pgmVisualizerCanvas');
   const pgmStandby = document.getElementById('pgmStandbyPlaceholder');
   const pgmBlackout = document.getElementById('pgmBlackoutOverlay');
-  const ambientGlow = document.getElementById('ambientGlow');
+  const pgmTitle = document.getElementById('pgmTitle');
+  const pgmTimeBadge = document.getElementById('pgmTimeBadge');
 
   const pvwVideo = document.getElementById('pvwVideo');
   const pvwAudio = document.getElementById('pvwAudio');
@@ -21,74 +23,54 @@ document.addEventListener('DOMContentLoaded', () => {
   const pvwStandby = document.getElementById('pvwStandbyPlaceholder');
   const pvwTitle = document.getElementById('pvwTitle');
 
-  const topNowPlayingText = document.getElementById('topNowPlayingText');
+  const statusChip = document.getElementById('statusChip');
+  const statusLabel = document.getElementById('statusLabel');
   const liveDot = document.getElementById('liveDot');
-  const cueCount = document.getElementById('cueCount');
-
-  const btnPlayPause = document.getElementById('btnPlayPause');
-  const playIcon = document.getElementById('playIcon');
-  const seekSlider = document.getElementById('seekSlider');
-  const lblCurrentTime = document.getElementById('lblCurrentTime');
-  const lblTotalTime = document.getElementById('lblTotalTime');
-
+  const topNowPlayingText = document.getElementById('topNowPlayingText');
+  const selScreenChoice = document.getElementById('selScreenChoice');
   const btnOpenLive = document.getElementById('btnOpenLive');
   const btnLiveText = document.getElementById('btnLiveText');
-  const selScreenChoice = document.getElementById('selScreenChoice');
 
-  // Custom Window Controls
   const btnWinMinimize = document.getElementById('btnWinMinimize');
   const btnWinMaximize = document.getElementById('btnWinMaximize');
   const btnWinClose = document.getElementById('btnWinClose');
 
-  if (btnWinMinimize) {
-    btnWinMinimize.onclick = () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.minimize_window) {
-        window.pywebview.api.minimize_window();
-      }
-    };
-  }
-  if (btnWinMaximize) {
-    btnWinMaximize.onclick = () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.maximize_window) {
-        window.pywebview.api.maximize_window();
-      }
-    };
-  }
-  if (btnWinClose) {
-    btnWinClose.onclick = () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.close_window) {
-        window.pywebview.api.close_window();
-      }
-    };
-  }
-
   const btnCut = document.getElementById('btnCut');
+  const btnPrevCue = document.getElementById('btnPrevCue');
+  const btnRewind10 = document.getElementById('btnRewind10');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  const playIcon = document.getElementById('playIcon');
+  const btnForward10 = document.getElementById('btnForward10');
+  const btnNextCue = document.getElementById('btnNextCue');
+  const seekSlider = document.getElementById('seekSlider');
+  const lblCurrentTime = document.getElementById('lblCurrentTime');
+  const lblTotalTime = document.getElementById('lblTotalTime');
+  const volSlider = document.getElementById('volSlider');
+  const lblVolPercent = document.getElementById('lblVolPercent');
+
   const btnDucking = document.getElementById('btnDucking');
   const btnLogoScreen = document.getElementById('btnLogoScreen');
   const btnBlackout = document.getElementById('btnBlackout');
 
-  const btnPrevCue = document.getElementById('btnPrevCue');
-  const btnNextCue = document.getElementById('btnNextCue');
-  const btnRewind10 = document.getElementById('btnRewind10');
-  const btnForward10 = document.getElementById('btnForward10');
-
-  const btnModeVideo = document.getElementById('btnModeVideo');
-  const btnModeMusic = document.getElementById('btnModeMusic');
-  const volSlider = document.getElementById('volSlider');
-  const lblVolPercent = document.getElementById('lblVolPercent');
-
-  const mediaFileInput = document.getElementById('mediaFileInput');
+  const dropZone = document.getElementById('dropZone');
+  const tabBtnQueue = document.getElementById('tabBtnQueue');
+  const tabBtnSettings = document.getElementById('tabBtnSettings');
+  const tabQueue = document.getElementById('tabQueue');
+  const tabSettings = document.getElementById('tabSettings');
+  const cueCount = document.getElementById('cueCount');
+  const cueList = document.getElementById('cueList');
   const btnAddFiles = document.getElementById('btnAddFiles');
   const btnClearCue = document.getElementById('btnClearCue');
-  const cueList = document.getElementById('cueList');
+  const mediaFileInput = document.getElementById('mediaFileInput');
+
   const chkAutoNext = document.getElementById('chkAutoNext');
   const chkLoopCurrent = document.getElementById('chkLoopCurrent');
-
+  const btnModeVideo = document.getElementById('btnModeVideo');
+  const btnModeMusic = document.getElementById('btnModeMusic');
   const selVisTheme = document.getElementById('selVisTheme');
   const txtTrackTitle = document.getElementById('txtTrackTitle');
   const btnApplyTitle = document.getElementById('btnApplyTitle');
 
-  // Auto-Update Elements
   const btnCheckUpdate = document.getElementById('btnCheckUpdate');
   const updateModal = document.getElementById('updateModal');
   const updateTitle = document.getElementById('updateTitle');
@@ -99,143 +81,183 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnStartUpdate = document.getElementById('btnStartUpdate');
   const btnCloseUpdateModal = document.getElementById('btnCloseUpdateModal');
 
-  let pendingDownloadUrl = null;
-  let currentAppVersion = '2.3.0';
-
-  // Convert raw Windows local path to a safe file:// URL
-  function toMediaUrl(rawPath) {
-    if (!rawPath) return '';
-    if (/^(blob:|file:|https?:)/i.test(rawPath)) return rawPath;
-    let normalized = rawPath.replace(/\\/g, '/');
-    if (!normalized.startsWith('/')) {
-      normalized = '/' + normalized;
-    }
-    return 'file://' + encodeURI(normalized).replace(/#/g, '%23').replace(/\?/g, '%3F');
-  }
-
-  // Dynamically load version from native API
-  async function loadAppVersion() {
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.get_version) {
-      try {
-        const v = await window.pywebview.api.get_version();
-        if (v) {
-          currentAppVersion = v;
-          btnCheckUpdate.textContent = `v${v}`;
-        }
-      } catch (e) {}
-    }
-  }
-  window.addEventListener('pywebviewready', loadAppVersion);
-  setTimeout(loadAppVersion, 300);
-
-  async function checkUpdate(manual = false) {
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.check_for_updates) {
-      try {
-        const info = await window.pywebview.api.check_for_updates();
-        if (info && info.has_update) {
-          pendingDownloadUrl = info.download_url;
-          updateTitle.textContent = '새로운 버전이 출시되었습니다!';
-          updateVersionText.textContent = `최신 버전: ${info.latest_version} (현재 v${info.current_version})`;
-          updateNotes.textContent = info.release_notes || '신규 기능 및 성능 개선이 포함되어 있습니다.';
-          updateModal.classList.remove('hidden');
-        } else if (manual) {
-          alert(`현재 최신 버전(v${info ? info.current_version : currentAppVersion})을 사용 중입니다.`);
-        }
-      } catch (e) {
-        if (manual) alert('업데이트 서버와 연결할 수 없습니다. 오프라인 상태입니다.');
-      }
-    }
-  }
-
-  btnCheckUpdate.onclick = () => checkUpdate(true);
-  btnCloseUpdateModal.onclick = () => updateModal.classList.add('hidden');
-
-  btnStartUpdate.onclick = async () => {
-    if (!pendingDownloadUrl) return;
-    updateProgressArea.classList.remove('hidden');
-    updateModalActions.classList.add('hidden');
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.download_and_install_update) {
-      await window.pywebview.api.download_and_install_update(pendingDownloadUrl);
-    }
-  };
-
-  // Visualizers
+  // Lightweight visualizers (30fps cap, no shadowBlur)
   const pvwVis = new AudioVisualizer(pvwCanvas, pvwAudio);
   const pgmVis = new AudioVisualizer(pgmCanvas, pgmAudio);
 
-  // State
-  let playlist = [];
-  let currentPvwIndex = -1;
-  let currentPgmIndex = -1;
-  let isSeeking = false;
-  let isDucked = false;
-  let isLogo = false;
-  let isBlackout = false;
-  let currentMode = 'video';
-  let isLiveConnected = false;
+  // Single state object
+  const state = {
+    version: '3.0.0',
+    playlist: [],
+    pvwIndex: -1,
+    pgmIndex: -1,
+    mode: 'video',
+    isSeeking: false,
+    isDucked: false,
+    isLogo: false,
+    isBlackout: false,
+    isLiveConnected: false,
+    pendingDownloadUrl: null,
+    dragIndex: -1
+  };
 
-  function updateAudioRouting() {
-    if (isLiveConnected) {
-      // Live Window is connected: MUTE local controller & pause duplicate controller visualizer
-      pgmVideo.muted = true;
-      pgmAudio.muted = true;
-      pgmVis.stop();
-    } else {
-      // Standalone mode: keep controller unmuted
-      pgmVideo.muted = false;
-      pgmAudio.muted = false;
-      if (currentMode === 'audio' && currentPgmIndex >= 0) {
-        pgmVis.start();
-      }
-    }
+  // Helpers
+  function api() {
+    return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+  }
+
+  function toMediaUrl(rawPath) {
+    if (!rawPath) return '';
+    if (/^(blob:|file:|https?:)/i.test(rawPath)) return rawPath;
+    let norm = rawPath.replace(/\\/g, '/');
+    if (!norm.startsWith('/')) norm = '/' + norm;
+    return 'file://' + encodeURI(norm).replace(/#/g, '%23').replace(/\?/g, '%3F');
   }
 
   function formatTime(sec) {
-    if (isNaN(sec) || sec < 0) return '00:00';
+    if (!Number.isFinite(sec) || sec < 0) return '00:00';
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
-  function updateAmbientColor() {
-    // Ambient glow disabled for zero-lag lightweight rendering
+  function getActiveEl() {
+    return state.mode === 'video' ? pgmVideo : pgmAudio;
   }
 
-  // Load Screens list dynamically (Hot-Plug Support)
-  async function loadScreensList() {
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.get_screens) {
-      try {
-        const screens = await window.pywebview.api.get_screens();
-        if (screens && screens.length > 0) {
-          const currentVal = selScreenChoice.value;
-          selScreenChoice.innerHTML = '';
-          screens.forEach((s) => {
-            const opt = document.createElement('option');
-            opt.value = s.index;
-            opt.textContent = s.name;
-            selScreenChoice.appendChild(opt);
-          });
-          if (screens.some(s => String(s.index) === currentVal)) {
-            selScreenChoice.value = currentVal;
-          } else if (screens.length > 1) {
-            selScreenChoice.value = '1';
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to get screens from native API:', err);
+  function getFinalVolume() {
+    const base = volSlider.value / 100;
+    return state.isDucked ? base * 0.2 : base;
+  }
+
+  function updateAudioRouting() {
+    if (state.isLiveConnected) {
+      pgmVideo.muted = true;
+      pgmAudio.muted = true;
+      pgmVis.stop();
+    } else {
+      pgmVideo.muted = false;
+      pgmAudio.muted = false;
+      if (state.mode === 'audio' && state.pgmIndex >= 0) {
+        pgmVis.start();
       }
     }
   }
-  window.addEventListener('pywebviewready', loadScreensList);
-  setTimeout(loadScreensList, 500);
+
+  function setPlayIcon(playing) {
+    playIcon.innerHTML = playing
+      ? '<rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/>'
+      : '<polygon points="5 3 19 12 5 21 5 3"/>';
+  }
+
+  function setLiveUI(connected) {
+    state.isLiveConnected = Boolean(connected);
+    updateAudioRouting();
+    statusChip.classList.toggle('live', state.isLiveConnected);
+    liveDot.classList.toggle('live', state.isLiveConnected);
+    pgmPane.classList.toggle('on-air', state.isLiveConnected);
+    statusLabel.textContent = state.isLiveConnected ? 'ON AIR' : 'STANDBY';
+    btnOpenLive.classList.toggle('active', state.isLiveConnected);
+    btnLiveText.textContent = state.isLiveConnected ? '송출 중' : '송출 시작';
+  }
+
+  function setActiveTab(tab) {
+    const isQueue = tab === 'queue';
+    tabBtnQueue.classList.toggle('active', isQueue);
+    tabBtnSettings.classList.toggle('active', !isQueue);
+    tabQueue.classList.toggle('hidden', !isQueue);
+    tabSettings.classList.toggle('hidden', isQueue);
+  }
+
+  // Window controls
+  if (btnWinMinimize) btnWinMinimize.onclick = () => api()?.minimize_window?.();
+  if (btnWinMaximize) btnWinMaximize.onclick = () => api()?.maximize_window?.();
+  if (btnWinClose) btnWinClose.onclick = () => api()?.close_window?.();
+
+  // Tabs
+  tabBtnQueue.onclick = () => setActiveTab('queue');
+  tabBtnSettings.onclick = () => setActiveTab('settings');
+
+  // Version & updates
+  async function loadAppVersion() {
+    const a = api();
+    if (!a || !a.get_version) return;
+    try {
+      const v = await a.get_version();
+      if (v) {
+        state.version = v;
+        btnCheckUpdate.textContent = `v${v}`;
+      }
+    } catch (e) {}
+  }
+
+  async function checkUpdate(manual = false) {
+    const a = api();
+    if (!a || !a.check_for_updates) return;
+    try {
+      const info = await a.check_for_updates();
+      if (info && info.has_update) {
+        state.pendingDownloadUrl = info.download_url;
+        updateTitle.textContent = '새 버전이 출시되었습니다';
+        updateVersionText.textContent = `${info.latest_version} (현재 v${info.current_version})`;
+        updateNotes.textContent = info.release_notes || '신규 기능 및 안정성 개선이 포함되어 있습니다.';
+        updateModal.classList.remove('hidden');
+      } else if (manual) {
+        alert(`현재 최신 버전(v${info ? info.current_version : state.version})입니다.`);
+      }
+    } catch (e) {
+      if (manual) alert('업데이트 서버에 연결할 수 없습니다.');
+    }
+  }
+
+  btnCheckUpdate.onclick = () => checkUpdate(true);
+  btnCloseUpdateModal.onclick = () => updateModal.classList.add('hidden');
+  btnStartUpdate.onclick = async () => {
+    if (!state.pendingDownloadUrl) return;
+    updateProgressArea.classList.remove('hidden');
+    updateModalActions.classList.add('hidden');
+    await api()?.download_and_install_update?.(state.pendingDownloadUrl);
+  };
+
+  // Monitor list
+  async function loadScreensList() {
+    const a = api();
+    if (!a || !a.get_screens) return;
+    try {
+      const screens = await a.get_screens();
+      if (!screens || screens.length === 0) return;
+      const prev = selScreenChoice.value;
+      selScreenChoice.innerHTML = '';
+      screens.forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s.index;
+        opt.textContent = s.name;
+        selScreenChoice.appendChild(opt);
+      });
+      if (screens.some((s) => String(s.index) === prev)) {
+        selScreenChoice.value = prev;
+      } else if (screens.length > 1) {
+        selScreenChoice.value = '1';
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('pywebviewready', () => {
+    loadAppVersion();
+    loadScreensList();
+  });
+  setTimeout(() => {
+    loadAppVersion();
+    loadScreensList();
+  }, 350);
   selScreenChoice.onmousedown = loadScreensList;
   selScreenChoice.onfocus = loadScreensList;
 
-  // Load to PVW
+  // PVW / PGM Actions
   function loadToPvw(index) {
-    if (index < 0 || index >= playlist.length) return;
-    currentPvwIndex = index;
-    const item = playlist[index];
+    if (index < 0 || index >= state.playlist.length) return;
+    state.pvwIndex = index;
+    const item = state.playlist[index];
     pvwTitle.textContent = item.title;
 
     if (item.type === 'video') {
@@ -254,23 +276,53 @@ document.addEventListener('DOMContentLoaded', () => {
       pvwVis.stop();
       pvwVis.renderOnce();
     }
-
-    document.querySelectorAll('.cue-item').forEach((el, idx) => {
-      el.classList.toggle('selected', idx === index);
-    });
+    renderCueTable();
   }
 
-  // CUT to PGM
-  function cutToPgm(index = currentPvwIndex, autoPlay = true) {
-    if (index < 0 || index >= playlist.length) return;
-    currentPgmIndex = index;
-    const item = playlist[index];
-    currentMode = item.type;
-    updateAmbientColor(currentMode);
+  function clearPvw() {
+    state.pvwIndex = -1;
+    pvwVideo.pause();
+    pvwAudio.pause();
+    pvwVideo.src = '';
+    pvwAudio.src = '';
+    pvwVideo.classList.add('hidden');
+    pvwCanvas.classList.add('hidden');
+    pvwStandby.classList.remove('hidden');
+    pvwVis.stop();
+    pvwTitle.textContent = '선택된 미디어 없음';
+  }
 
-    if (currentMode === 'video') {
-      btnModeVideo.classList.add('active');
-      btnModeMusic.classList.remove('active');
+  function clearPgm() {
+    state.pgmIndex = -1;
+    pgmVideo.pause();
+    pgmAudio.pause();
+    pgmVideo.src = '';
+    pgmAudio.src = '';
+    pgmVideo.classList.add('hidden');
+    pgmCanvas.classList.add('hidden');
+    pgmStandby.classList.remove('hidden');
+    pgmVis.stop();
+    setPlayIcon(false);
+    seekSlider.value = 0;
+    seekSlider.style.setProperty('--progress', '0%');
+    lblCurrentTime.textContent = '00:00';
+    lblTotalTime.textContent = '00:00';
+    pgmTimeBadge.textContent = '00:00 / 00:00';
+    pgmTitle.textContent = '송출 대기 중';
+    topNowPlayingText.textContent = '대기 중';
+    sync.updateState({ isPlaying: false, mediaSrc: '', mediaName: '', currentTime: 0 });
+  }
+
+  function cutToPgm(index = state.pvwIndex, autoPlay = true) {
+    if (index < 0 || index >= state.playlist.length) return;
+    state.pgmIndex = index;
+    const item = state.playlist[index];
+    state.mode = item.type;
+
+    btnModeVideo.classList.toggle('active', state.mode === 'video');
+    btnModeMusic.classList.toggle('active', state.mode === 'audio');
+
+    if (state.mode === 'video') {
       pgmVideo.src = item.url;
       pgmVideo.classList.remove('hidden');
       pgmAudio.src = '';
@@ -278,14 +330,12 @@ document.addEventListener('DOMContentLoaded', () => {
       pgmStandby.classList.add('hidden');
       pgmVis.stop();
     } else {
-      btnModeMusic.classList.add('active');
-      btnModeVideo.classList.remove('active');
       pgmAudio.src = item.url;
       pgmVideo.src = '';
       pgmVideo.classList.add('hidden');
       pgmCanvas.classList.remove('hidden');
       pgmStandby.classList.add('hidden');
-      if (isLiveConnected) {
+      if (state.isLiveConnected) {
         pgmVis.stop();
         pgmVis.renderOnce();
       } else {
@@ -293,90 +343,81 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    topNowPlayingText.textContent = `▶ ${item.title}`;
+    pgmTitle.textContent = item.title;
+    topNowPlayingText.textContent = item.title;
     txtTrackTitle.value = item.title;
 
-    // Reset emergency overlays
-    isLogo = false;
-    isBlackout = false;
+    state.isLogo = false;
+    state.isBlackout = false;
     btnLogoScreen.classList.remove('active');
     btnBlackout.classList.remove('active');
     pgmBlackout.classList.add('hidden');
 
-    const activeEl = currentMode === 'video' ? pgmVideo : pgmAudio;
-    const vol = volSlider.value / 100;
-    const finalVol = isDucked ? vol * 0.2 : vol;
-    activeEl.volume = finalVol;
+    const el = getActiveEl();
+    const vol = getFinalVolume();
+    el.volume = vol;
     updateAudioRouting();
 
     if (autoPlay) {
-      activeEl.play().then(() => {
-        setPlayState(true);
-      }).catch(err => console.warn(err));
+      el.play().then(() => setPlayIcon(true)).catch(() => {});
     }
 
-    // Broadcast to Live Display (Primary Audio Output)
     sync.updateState({
       isPlaying: autoPlay,
       mediaSrc: item.url,
       mediaName: item.title,
-      mediaType: currentMode,
+      mediaType: state.mode,
       currentTime: 0,
-      volume: finalVol,
+      volume: vol,
       isBlackout: false,
       isLogo: false
     });
-  }
 
-  function setPlayState(playing) {
-    if (playing) {
-      playIcon.innerHTML = '<rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/>';
-    } else {
-      playIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
-    }
+    renderCueTable();
   }
 
   function togglePlay() {
-    const activeEl = currentMode === 'video' ? pgmVideo : pgmAudio;
-    if (!activeEl.src) {
-      if (playlist.length > 0) cutToPgm(0, true);
+    const el = getActiveEl();
+    if (!el.src) {
+      if (state.pvwIndex >= 0) cutToPgm(state.pvwIndex, true);
+      else if (state.playlist.length > 0) cutToPgm(0, true);
       return;
     }
-
-    if (activeEl.paused) {
-      activeEl.play();
-      setPlayState(true);
+    if (el.paused) {
+      el.play().catch(() => {});
+      setPlayIcon(true);
       sync.updateState({ isPlaying: true });
     } else {
-      activeEl.pause();
-      setPlayState(false);
+      el.pause();
+      setPlayIcon(false);
       sync.updateState({ isPlaying: false });
     }
   }
 
-  btnPlayPause.onclick = togglePlay;
-  btnCut.onclick = () => cutToPgm(currentPvwIndex, true);
-
-  // Time Updates
+  // Time listeners
   function attachTimeListeners(el) {
     el.ontimeupdate = () => {
-      if (isSeeking) return;
-      lblCurrentTime.textContent = formatTime(el.currentTime);
-      lblTotalTime.textContent = formatTime(el.duration);
+      if (state.isSeeking) return;
+      const cur = formatTime(el.currentTime);
+      const tot = formatTime(el.duration);
+      lblCurrentTime.textContent = cur;
+      lblTotalTime.textContent = tot;
+      pgmTimeBadge.textContent = `${cur} / ${tot}`;
       if (el.duration > 0) {
-        seekSlider.value = (el.currentTime / el.duration) * 100;
-        seekSlider.style.setProperty('--progress', seekSlider.value + '%');
+        const pct = (el.currentTime / el.duration) * 100;
+        seekSlider.value = pct;
+        seekSlider.style.setProperty('--progress', `${pct}%`);
       }
     };
-
     el.onended = () => {
       if (chkLoopCurrent.checked) {
         el.currentTime = 0;
-        el.play();
-      } else if (chkAutoNext.checked && currentPgmIndex < playlist.length - 1) {
-        cutToPgm(currentPgmIndex + 1, true);
+        el.play().catch(() => {});
+        sync.updateState({ currentTime: 0, isPlaying: true });
+      } else if (chkAutoNext.checked && state.pgmIndex < state.playlist.length - 1) {
+        cutToPgm(state.pgmIndex + 1, true);
       } else {
-        setPlayState(false);
+        setPlayIcon(false);
         sync.updateState({ isPlaying: false });
       }
     };
@@ -384,362 +425,305 @@ document.addEventListener('DOMContentLoaded', () => {
   attachTimeListeners(pgmVideo);
   attachTimeListeners(pgmAudio);
 
-  // Safe Seeking (0ms sync)
+  // Controls
+  btnPlayPause.onclick = togglePlay;
+  btnCut.onclick = () => cutToPgm(state.pvwIndex >= 0 ? state.pvwIndex : 0, true);
+
   seekSlider.oninput = () => {
-    isSeeking = true;
-    seekSlider.style.setProperty('--progress', seekSlider.value + '%');
-    const activeEl = currentMode === 'video' ? pgmVideo : pgmAudio;
-    if (activeEl.duration > 0) {
-      const previewTime = (seekSlider.value / 100) * activeEl.duration;
-      lblCurrentTime.textContent = formatTime(previewTime);
+    state.isSeeking = true;
+    seekSlider.style.setProperty('--progress', `${seekSlider.value}%`);
+    const el = getActiveEl();
+    if (el.duration > 0) {
+      lblCurrentTime.textContent = formatTime((seekSlider.value / 100) * el.duration);
     }
   };
-
   seekSlider.onchange = () => {
-    const activeEl = currentMode === 'video' ? pgmVideo : pgmAudio;
-    if (activeEl.duration > 0) {
-      const targetTime = (seekSlider.value / 100) * activeEl.duration;
-      activeEl.currentTime = targetTime;
-      sync.updateState({ currentTime: targetTime });
+    const el = getActiveEl();
+    if (el.duration > 0) {
+      const target = (seekSlider.value / 100) * el.duration;
+      el.currentTime = target;
+      sync.updateState({ currentTime: target });
     }
-    seekSlider.style.setProperty('--progress', seekSlider.value + '%');
-    isSeeking = false;
+    seekSlider.style.setProperty('--progress', `${seekSlider.value}%`);
+    state.isSeeking = false;
   };
 
-  // Skip & Seek Buttons
-  btnRewind10.onclick = () => {
-    const el = currentMode === 'video' ? pgmVideo : pgmAudio;
-    el.currentTime = Math.max(0, el.currentTime - 10);
+  function seekBy(delta) {
+    const el = getActiveEl();
+    if (!el.src) return;
+    el.currentTime = Math.max(0, Math.min(el.duration || 0, el.currentTime + delta));
     sync.updateState({ currentTime: el.currentTime });
     if (el.duration > 0) {
-      seekSlider.value = (el.currentTime / el.duration) * 100;
-      seekSlider.style.setProperty('--progress', seekSlider.value + '%');
+      const pct = (el.currentTime / el.duration) * 100;
+      seekSlider.value = pct;
+      seekSlider.style.setProperty('--progress', `${pct}%`);
     }
-  };
-  btnForward10.onclick = () => {
-    const el = currentMode === 'video' ? pgmVideo : pgmAudio;
-    el.currentTime = Math.min(el.duration || 0, el.currentTime + 10);
-    sync.updateState({ currentTime: el.currentTime });
-    if (el.duration > 0) {
-      seekSlider.value = (el.currentTime / el.duration) * 100;
-      seekSlider.style.setProperty('--progress', seekSlider.value + '%');
-    }
-  };
-  btnPrevCue.onclick = () => {
-    if (currentPgmIndex > 0) cutToPgm(currentPgmIndex - 1, true);
-  };
-  btnNextCue.onclick = () => {
-    if (currentPgmIndex < playlist.length - 1) cutToPgm(currentPgmIndex + 1, true);
-  };
-
-  // Mode buttons
-  btnModeVideo.onclick = () => {
-    currentMode = 'video';
-    btnModeVideo.classList.add('active');
-    btnModeMusic.classList.remove('active');
-    updateAmbientColor('video');
-    if (currentPgmIndex >= 0 && playlist[currentPgmIndex]) {
-      sync.updateState({ mediaType: 'video' });
-    }
-  };
-  btnModeMusic.onclick = () => {
-    currentMode = 'audio';
-    btnModeMusic.classList.add('active');
-    btnModeVideo.classList.remove('active');
-    updateAmbientColor('audio');
-    if (currentPgmIndex >= 0 && playlist[currentPgmIndex]) {
-      sync.updateState({ mediaType: 'audio' });
-    }
-  };
+  }
+  btnRewind10.onclick = () => seekBy(-10);
+  btnForward10.onclick = () => seekBy(10);
+  btnPrevCue.onclick = () => { if (state.pgmIndex > 0) cutToPgm(state.pgmIndex - 1, true); };
+  btnNextCue.onclick = () => { if (state.pgmIndex < state.playlist.length - 1) cutToPgm(state.pgmIndex + 1, true); };
 
   // Volume
   volSlider.oninput = () => {
-    const vol = volSlider.value / 100;
     lblVolPercent.textContent = `${volSlider.value}%`;
-    volSlider.style.setProperty('--vol-progress', volSlider.value + '%');
-    const finalVol = isDucked ? vol * 0.2 : vol;
-    pgmVideo.volume = finalVol;
-    pgmAudio.volume = finalVol;
-    sync.updateState({ volume: finalVol });
+    volSlider.style.setProperty('--vol-progress', `${volSlider.value}%`);
+    const v = getFinalVolume();
+    pgmVideo.volume = v;
+    pgmAudio.volume = v;
+    sync.updateState({ volume: v });
   };
   volSlider.oninput();
 
-  // Emergency Switches
+  // Emergency switches
   btnDucking.onclick = () => {
-    isDucked = !isDucked;
-    btnDucking.classList.toggle('active', isDucked);
+    state.isDucked = !state.isDucked;
+    btnDucking.classList.toggle('active', state.isDucked);
     volSlider.oninput();
   };
-
   btnLogoScreen.onclick = () => {
-    isLogo = !isLogo;
-    btnLogoScreen.classList.toggle('active', isLogo);
-    sync.updateState({ isLogo: isLogo });
+    state.isLogo = !state.isLogo;
+    btnLogoScreen.classList.toggle('active', state.isLogo);
+    sync.updateState({ isLogo: state.isLogo });
   };
-
   btnBlackout.onclick = () => {
-    isBlackout = !isBlackout;
-    btnBlackout.classList.toggle('active', isBlackout);
-    pgmBlackout.classList.toggle('hidden', !isBlackout);
-    sync.updateState({ isBlackout: isBlackout });
+    state.isBlackout = !state.isBlackout;
+    btnBlackout.classList.toggle('active', state.isBlackout);
+    pgmBlackout.classList.toggle('hidden', !state.isBlackout);
+    sync.updateState({ isBlackout: state.isBlackout });
   };
 
-  // Visualizer Themes
+  // Mode & Visualizer settings
+  btnModeVideo.onclick = () => {
+    state.mode = 'video';
+    btnModeVideo.classList.add('active');
+    btnModeMusic.classList.remove('active');
+    if (state.pgmIndex >= 0) sync.updateState({ mediaType: 'video' });
+  };
+  btnModeMusic.onclick = () => {
+    state.mode = 'audio';
+    btnModeMusic.classList.add('active');
+    btnModeVideo.classList.remove('active');
+    if (state.pgmIndex >= 0) sync.updateState({ mediaType: 'audio' });
+  };
   selVisTheme.onchange = () => {
     pvwVis.setTheme(selVisTheme.value);
     pgmVis.setTheme(selVisTheme.value);
     if (!pvwCanvas.classList.contains('hidden')) pvwVis.renderOnce();
-    if (!pgmCanvas.classList.contains('hidden') && isLiveConnected) pgmVis.renderOnce();
+    if (!pgmCanvas.classList.contains('hidden') && state.isLiveConnected) pgmVis.renderOnce();
     sync.updateState({ visualizerTheme: selVisTheme.value });
   };
-
   btnApplyTitle.onclick = () => {
     sync.updateState({ mediaName: txtTrackTitle.value });
   };
 
-  // File Selector
+  // File adding
   btnAddFiles.onclick = () => {
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.open_file_dialog) {
-      window.pywebview.api.open_file_dialog().then(files => {
-        if (files) handleSelectedFiles(files);
-      });
+    const a = api();
+    if (a && a.open_file_dialog) {
+      a.open_file_dialog().then((files) => { if (files) addFiles(files); });
     } else {
       mediaFileInput.click();
     }
   };
-
   mediaFileInput.onchange = (e) => {
-    handleSelectedFiles(Array.from(e.target.files));
+    addFiles(Array.from(e.target.files));
+    mediaFileInput.value = '';
   };
 
-  function handleSelectedFiles(files) {
+  function addFiles(files) {
     if (!files || files.length === 0) return;
     const audioExts = ['.mp3', '.wav', '.flac', '.aac', '.m4a', '.ogg', '.wma', '.mid', '.midi'];
     for (const f of files) {
       const rawPath = typeof f === 'string' ? f : (f.path || f.name);
       const name = rawPath.split(/[\\/]/).pop();
-      const dotIdx = name.lastIndexOf('.');
-      const ext = dotIdx !== -1 ? name.slice(dotIdx).toLowerCase() : '';
+      const dot = name.lastIndexOf('.');
+      const ext = dot !== -1 ? name.slice(dot).toLowerCase() : '';
       const isAudio = audioExts.includes(ext);
-      const title = dotIdx !== -1 ? name.slice(0, dotIdx) : name;
+      const title = dot !== -1 ? name.slice(0, dot) : name;
       const url = typeof f === 'string' ? toMediaUrl(f) : URL.createObjectURL(f);
-      playlist.push({
-        name: name,
-        title: title,
-        type: isAudio ? 'audio' : 'video',
-        url: url
-      });
+      state.playlist.push({ name, title, type: isAudio ? 'audio' : 'video', url });
     }
-    renderCueList();
-    if (currentPvwIndex === -1 && playlist.length > 0) {
+    setActiveTab('queue');
+    renderCueTable();
+    if (state.pvwIndex === -1 && state.playlist.length > 0) {
       loadToPvw(0);
     }
   }
 
-  function renderCueList() {
-    cueCount.textContent = `${playlist.length}개`;
-    if (playlist.length === 0) {
-      cueList.innerHTML = `
-        <li class="empty-state-card">
-          <div class="empty-icon-circle">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
-          </div>
-          <p class="empty-primary">등록된 미디어가 없습니다</p>
-          <p class="empty-sub">파일을 이곳으로 드래그 & 드롭하세요</p>
-        </li>
-      `;
+  function removeItem(idx) {
+    const removed = state.playlist.splice(idx, 1)[0];
+    if (removed && removed.url && removed.url.startsWith('blob:')) {
+      URL.revokeObjectURL(removed.url);
+    }
+    if (idx < state.pvwIndex) state.pvwIndex -= 1;
+    else if (idx === state.pvwIndex) clearPvw();
+
+    if (idx < state.pgmIndex) state.pgmIndex -= 1;
+    else if (idx === state.pgmIndex) clearPgm();
+
+    renderCueTable();
+  }
+
+  function renderCueTable() {
+    cueCount.textContent = String(state.playlist.length);
+    if (state.playlist.length === 0) {
+      cueList.innerHTML = '<div class="empty-row">등록된 미디어가 없습니다. 파일을 여기로 드래그하거나 [+ 파일 추가]를 누르세요.</div>';
       return;
     }
 
     cueList.innerHTML = '';
-    playlist.forEach((item, idx) => {
-      const li = document.createElement('li');
-      li.className = `cue-item ${idx === currentPvwIndex ? 'selected' : ''}`;
+    state.playlist.forEach((item, idx) => {
+      const row = document.createElement('div');
+      const isPgm = idx === state.pgmIndex;
+      const isPvw = idx === state.pvwIndex;
+      row.className = 'cue-row' + (isPgm ? ' pgm-active' : isPvw ? ' pvw-active' : '');
+      row.draggable = true;
 
-      const infoDiv = document.createElement('div');
-      infoDiv.className = 'cue-item-info';
+      const colIdx = document.createElement('span');
+      colIdx.className = 'col-idx';
+      colIdx.textContent = String(idx + 1).padStart(2, '0');
 
-      const badgeSpan = document.createElement('span');
-      badgeSpan.className = `cue-type-badge ${item.type}`;
-      badgeSpan.textContent = item.type === 'video' ? 'VID' : 'AUD';
+      const colType = document.createElement('span');
+      colType.className = 'col-type';
+      const badge = document.createElement('span');
+      badge.className = `cue-badge ${item.type}`;
+      badge.textContent = item.type === 'video' ? 'VID' : 'AUD';
+      colType.appendChild(badge);
 
-      const titleSpan = document.createElement('span');
-      titleSpan.className = 'cue-title';
-      titleSpan.textContent = item.title;
+      const colName = document.createElement('span');
+      colName.className = 'col-name';
+      colName.textContent = item.title;
 
-      infoDiv.appendChild(badgeSpan);
-      infoDiv.appendChild(titleSpan);
+      const colState = document.createElement('span');
+      colState.className = 'col-state ' + (isPgm ? 'state-pgm' : isPvw ? 'state-pvw' : 'state-idle');
+      colState.textContent = isPgm ? 'ON AIR' : isPvw ? 'READY' : '-';
 
       const delBtn = document.createElement('button');
-      delBtn.className = 'btn-del-item';
+      delBtn.type = 'button';
+      delBtn.className = 'btn-row-del';
       delBtn.title = '삭제';
-      delBtn.innerHTML = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>';
+      delBtn.textContent = '✕';
 
-      li.appendChild(infoDiv);
-      li.appendChild(delBtn);
+      row.appendChild(colIdx);
+      row.appendChild(colType);
+      row.appendChild(colName);
+      row.appendChild(colState);
+      row.appendChild(delBtn);
 
-      li.onclick = (e) => {
-        if (e.target.closest('.btn-del-item')) {
-          const removed = playlist.splice(idx, 1)[0];
-          // Memory Cleanup
-          if (removed && removed.url && removed.url.startsWith('blob:')) {
-            URL.revokeObjectURL(removed.url);
-          }
-
-          // Adjust PVW index
-          if (idx < currentPvwIndex) {
-            currentPvwIndex -= 1;
-          } else if (idx === currentPvwIndex) {
-            currentPvwIndex = -1;
-            pvwVideo.pause();
-            pvwAudio.pause();
-            pvwVideo.src = '';
-            pvwAudio.src = '';
-            pvwVideo.classList.add('hidden');
-            pvwCanvas.classList.add('hidden');
-            pvwStandby.classList.remove('hidden');
-            pvwVis.stop();
-            pvwTitle.textContent = '미리보기 대기 중';
-          }
-
-          // Adjust PGM index
-          if (idx < currentPgmIndex) {
-            currentPgmIndex -= 1;
-          } else if (idx === currentPgmIndex) {
-            currentPgmIndex = -1;
-            pgmVideo.pause();
-            pgmAudio.pause();
-            pgmVideo.src = '';
-            pgmAudio.src = '';
-            pgmVideo.classList.add('hidden');
-            pgmCanvas.classList.add('hidden');
-            pgmStandby.classList.remove('hidden');
-            pgmVis.stop();
-            setPlayState(false);
-            topNowPlayingText.textContent = '송출 대기 중';
-            sync.updateState({
-              isPlaying: false,
-              mediaSrc: '',
-              mediaName: '',
-              currentTime: 0
-            });
-          }
-
-          renderCueList();
+      row.onclick = (e) => {
+        if (e.target === delBtn) {
+          removeItem(idx);
           return;
         }
         loadToPvw(idx);
       };
+      row.ondblclick = () => cutToPgm(idx, true);
 
-      li.ondblclick = () => {
-        cutToPgm(idx, true);
+      // Drag reorder within table
+      row.ondragstart = (e) => {
+        state.dragIndex = idx;
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      };
+      row.ondragend = () => {
+        state.dragIndex = -1;
+        row.classList.remove('dragging');
+      };
+      row.ondragover = (e) => {
+        if (state.dragIndex >= 0 && state.dragIndex !== idx) {
+          e.preventDefault();
+        }
+      };
+      row.ondrop = (e) => {
+        if (state.dragIndex < 0 || state.dragIndex === idx) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const moved = state.playlist.splice(state.dragIndex, 1)[0];
+        state.playlist.splice(idx, 0, moved);
+        const remap = (cur) => {
+          if (cur === state.dragIndex) return idx;
+          if (state.dragIndex < cur && cur <= idx) return cur - 1;
+          if (idx <= cur && cur < state.dragIndex) return cur + 1;
+          return cur;
+        };
+        state.pvwIndex = remap(state.pvwIndex);
+        state.pgmIndex = remap(state.pgmIndex);
+        state.dragIndex = -1;
+        renderCueTable();
       };
 
-      cueList.appendChild(li);
+      cueList.appendChild(row);
     });
   }
 
   btnClearCue.onclick = () => {
-    // Memory Cleanup for all items
-    playlist.forEach(item => {
-      if (item.url && item.url.startsWith('blob:')) {
-        URL.revokeObjectURL(item.url);
-      }
+    state.playlist.forEach((item) => {
+      if (item.url && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
     });
-    playlist = [];
-    currentPvwIndex = -1;
-    currentPgmIndex = -1;
-    pvwVideo.pause();
-    pvwAudio.pause();
-    pgmVideo.pause();
-    pgmAudio.pause();
-    pvwVideo.src = '';
-    pvwAudio.src = '';
-    pgmVideo.src = '';
-    pgmAudio.src = '';
-    pvwVideo.classList.add('hidden');
-    pvwCanvas.classList.add('hidden');
-    pgmVideo.classList.add('hidden');
-    pgmCanvas.classList.add('hidden');
-    pvwVis.stop();
-    pgmVis.stop();
-    pvwStandby.classList.remove('hidden');
-    pgmStandby.classList.remove('hidden');
-    setPlayState(false);
-    seekSlider.value = 0;
-    seekSlider.style.setProperty('--progress', '0%');
-    lblCurrentTime.textContent = '00:00';
-    lblTotalTime.textContent = '00:00';
-    topNowPlayingText.textContent = '송출 대기 중';
-    sync.updateState({
-      isPlaying: false,
-      mediaSrc: '',
-      mediaName: '',
-      currentTime: 0
-    });
-    renderCueList();
+    state.playlist = [];
+    clearPvw();
+    clearPgm();
+    renderCueTable();
   };
 
-  // Drag & Drop with Visual Feedback
-  const studioSidebar = document.querySelector('.studio-sidebar');
+  // File drag & drop onto window
   window.addEventListener('dragover', (e) => {
+    if (state.dragIndex >= 0) return;
     e.preventDefault();
-    if (studioSidebar) studioSidebar.classList.add('drag-over');
+    dropZone.classList.add('drag-over');
   });
   window.addEventListener('dragleave', (e) => {
-    if (e.clientX <= 0 || e.clientY <= 0) {
-      if (studioSidebar) studioSidebar.classList.remove('drag-over');
-    }
+    if (e.clientX <= 0 || e.clientY <= 0) dropZone.classList.remove('drag-over');
   });
   window.addEventListener('drop', (e) => {
+    dropZone.classList.remove('drag-over');
+    if (state.dragIndex >= 0) return;
     e.preventDefault();
-    if (studioSidebar) studioSidebar.classList.remove('drag-over');
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleSelectedFiles(Array.from(e.dataTransfer.files));
+      addFiles(Array.from(e.dataTransfer.files));
     }
   });
 
-  // Open Live Window with Selected Screen
+  // Live window toggle
   btnOpenLive.onclick = async () => {
-    const selectedScreenIndex = parseInt(selScreenChoice.value, 10) || 0;
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_live_window) {
-      const opened = await window.pywebview.api.toggle_live_window(selectedScreenIndex);
-      // Immediately route audio before first heartbeat arrives to prevent brief double audio
-      isLiveConnected = Boolean(opened);
-      updateAudioRouting();
+    const idx = parseInt(selScreenChoice.value, 10) || 0;
+    const a = api();
+    if (a && a.toggle_live_window) {
+      const opened = await a.toggle_live_window(idx);
+      setLiveUI(opened);
     } else {
       await displayManager.openLiveWindow();
     }
   };
 
-  // Sync listener
   sync.subscribe((type, data) => {
     if (type === 'LIVE_STATUS_CHANGE') {
-      isLiveConnected = Boolean(data.connected);
-      updateAudioRouting();
-      if (data.connected) {
-        liveDot.classList.add('live');
-        btnOpenLive.classList.add('active');
-        btnLiveText.textContent = '송출 중';
-      } else {
-        liveDot.classList.remove('live');
-        btnOpenLive.classList.remove('active');
-        btnLiveText.textContent = '송출 시작';
-      }
+      setLiveUI(data.connected);
     }
   });
 
-  // Keyboard Shortcuts (Input Isolation)
+  // Keyboard-first booth shortcuts
   window.addEventListener('keydown', (e) => {
-    // Isolate when typing in inputs, select boxes or contenteditable
     const tag = e.target.tagName;
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) || e.target.isContentEditable) {
-      return;
-    }
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) || e.target.isContentEditable) return;
 
     if (e.code === 'Space') {
       e.preventDefault();
       togglePlay();
+    } else if (e.code === 'Enter') {
+      e.preventDefault();
+      btnCut.click();
+    } else if (e.code === 'ArrowDown') {
+      e.preventDefault();
+      if (state.playlist.length > 0) {
+        loadToPvw(Math.min(state.playlist.length - 1, state.pvwIndex + 1));
+      }
+    } else if (e.code === 'ArrowUp') {
+      e.preventDefault();
+      if (state.playlist.length > 0) {
+        loadToPvw(Math.max(0, state.pvwIndex - 1));
+      }
     } else if (e.code === 'KeyB') {
       btnBlackout.click();
     } else if (e.code === 'KeyL') {
