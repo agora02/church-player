@@ -133,7 +133,7 @@ exit
 
 class InstallerAPI:
     def __init__(self):
-        self.window = None
+        self._window = None
 
     def get_default_dir(self):
         return DEFAULT_INSTALL_DIR
@@ -144,9 +144,9 @@ class InstallerAPI:
         return os.path.exists(exe)
 
     def choose_folder(self):
-        if not self.window:
+        if not self._window:
             return ""
-        result = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        result = self._window.create_file_dialog(webview.FOLDER_DIALOG)
         if result and len(result) > 0:
             folder = result[0]
             if not folder.endswith("ChurchPlayer"):
@@ -155,8 +155,8 @@ class InstallerAPI:
         return ""
 
     def close(self):
-        if self.window:
-            self.window.destroy()
+        if self._window:
+            self._window.destroy()
 
     def start_install(self, options):
         def worker():
@@ -183,7 +183,7 @@ class InstallerAPI:
                 if not os.path.exists(zip_src):
                     zip_src = get_resource_path("ChurchPlayer_v2.0.0.zip")
 
-                self.window.evaluate_js("updateProgress(10, '프로그램 파일 압축 해제 중...')")
+                self._window.evaluate_js("updateProgress(10, '프로그램 파일 압축 해제 중...')")
                 time.sleep(0.2)
 
                 with zipfile.ZipFile(zip_src, "r") as z:
@@ -193,9 +193,9 @@ class InstallerAPI:
                         z.extract(finfo, target_dir)
                         if idx % 10 == 0 or idx == total - 1:
                             pct = 10 + int((idx / total) * 65)
-                            self.window.evaluate_js(f"updateProgress({pct}, '파일 복사 중 ({idx + 1}/{total})...')")
+                            self._window.evaluate_js(f"updateProgress({pct}, '파일 복사 중 ({idx + 1}/{total})...')")
 
-                self.window.evaluate_js("updateProgress(80, '바탕화면 및 시작 메뉴 바로가기 등록 중...')")
+                self._window.evaluate_js("updateProgress(80, '바탕화면 및 시작 메뉴 바로가기 등록 중...')")
                 exe_path = os.path.join(target_dir, APP_EXE)
                 icon_path = os.path.join(target_dir, "app_icon.ico")
                 if not os.path.exists(icon_path):
@@ -212,19 +212,19 @@ class InstallerAPI:
                     sc_path = os.path.join(start_menu, f"{APP_NAME}.lnk")
                     create_shortcut(exe_path, sc_path, icon_path, target_dir)
 
-                self.window.evaluate_js("updateProgress(90, 'Windows 정식 설치 프로그램 등록 중...')")
+                self._window.evaluate_js("updateProgress(90, 'Windows 정식 설치 프로그램 등록 중...')")
                 create_uninstaller_script(target_dir)
                 register_windows_app(target_dir, exe_path, icon_path)
 
-                self.window.evaluate_js("updateProgress(100, '🎉 윈도우 정식 앱 설치가 완료되었습니다!')")
+                self._window.evaluate_js("updateProgress(100, '🎉 윈도우 정식 앱 설치가 완료되었습니다!')")
                 time.sleep(1.2)
 
                 if run_after:
                     subprocess.Popen([exe_path], cwd=target_dir)
 
-                self.window.destroy()
+                self._window.destroy()
             except Exception as e:
-                self.window.evaluate_js(f"updateProgress(0, '오류 발생: {str(e)}')")
+                self._window.evaluate_js(f"updateProgress(0, '오류 발생: {str(e)}')")
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -232,11 +232,11 @@ class InstallerAPI:
         def worker():
             try:
                 dest_dir = target_dir or DEFAULT_INSTALL_DIR
-                self.window.evaluate_js("updateProgress(20, '실행 중인 프로세스 종료 중...')")
+                self._window.evaluate_js("updateProgress(20, '실행 중인 프로세스 종료 중...')")
                 subprocess.run(["taskkill", "/F", "/IM", APP_EXE], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 time.sleep(0.5)
 
-                self.window.evaluate_js("updateProgress(50, '바로가기 및 윈도우 앱 등록 정보 제거 중...')")
+                self._window.evaluate_js("updateProgress(50, '바로가기 및 윈도우 앱 등록 정보 제거 중...')")
                 desktop = get_real_desktop_path()
                 sc_desktop = os.path.join(desktop, f"{APP_NAME}.lnk")
                 if os.path.exists(sc_desktop):
@@ -251,15 +251,15 @@ class InstallerAPI:
 
                 unregister_windows_app()
 
-                self.window.evaluate_js("updateProgress(75, '프로그램 파일 삭제 중...')")
+                self._window.evaluate_js("updateProgress(75, '프로그램 파일 삭제 중...')")
                 if os.path.exists(dest_dir):
                     shutil.rmtree(dest_dir, ignore_errors=True)
 
-                self.window.evaluate_js("updateProgress(100, '🗑️ 프로그램이 완전히 삭제되었습니다.')")
+                self._window.evaluate_js("updateProgress(100, '🗑️ 프로그램이 완전히 삭제되었습니다.')")
                 time.sleep(1.5)
-                self.window.destroy()
+                self._window.destroy()
             except Exception as e:
-                self.window.evaluate_js(f"updateProgress(0, '삭제 중 오류 발생: {str(e)}')")
+                self._window.evaluate_js(f"updateProgress(0, '삭제 중 오류 발생: {str(e)}')")
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -292,7 +292,7 @@ def main():
         resizable=False,
         background_color="#0b0d14"
     )
-    api.window = win
+    api._window = win
     webview.start(debug=False)
 
 if __name__ == '__main__':

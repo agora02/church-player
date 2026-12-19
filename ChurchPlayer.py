@@ -22,36 +22,36 @@ def get_resource_path(relative_path):
 
 class DesktopAppAPI:
     def __init__(self):
-        self.main_window = None
-        self.live_window = None
+        self._main_window = None
+        self._live_window = None
         self._is_maximized = False
 
     def minimize_window(self):
-        if self.main_window:
-            self.main_window.minimize()
+        if self._main_window:
+            self._main_window.minimize()
 
     def maximize_window(self):
-        if self.main_window:
+        if self._main_window:
             if self._is_maximized:
-                self.main_window.restore()
+                self._main_window.restore()
             else:
-                self.main_window.maximize()
+                self._main_window.maximize()
 
-    def on_main_maximized(self):
+    def _on_main_maximized(self):
         self._is_maximized = True
 
-    def on_main_restored(self):
+    def _on_main_restored(self):
         self._is_maximized = False
 
-    def on_live_closed(self):
-        self.live_window = None
+    def _on_live_closed(self):
+        self._live_window = None
 
     def close_window(self):
-        if self.live_window:
-            try: self.live_window.destroy()
+        if self._live_window:
+            try: self._live_window.destroy()
             except Exception: pass
-        if self.main_window:
-            self.main_window.destroy()
+        if self._main_window:
+            self._main_window.destroy()
 
     def get_version(self):
         return updater.get_current_version()
@@ -102,10 +102,10 @@ class DesktopAppAPI:
         return screen_list
 
     def open_file_dialog(self):
-        if not self.main_window:
+        if not self._main_window:
             return []
         file_types = ('Media Files (*.mp4;*.mkv;*.avi;*.mov;*.wmv;*.mp3;*.wav;*.flac;*.aac;*.m4a;*.ogg)', 'All files (*.*)')
-        result = self.main_window.create_file_dialog(
+        result = self._main_window.create_file_dialog(
             webview.OPEN_DIALOG,
             allow_multiple=True,
             file_types=file_types
@@ -113,12 +113,12 @@ class DesktopAppAPI:
         return list(result) if result else []
 
     def toggle_live_window(self, screen_index=1):
-        if self.live_window:
+        if self._live_window:
             try:
-                self.live_window.destroy()
+                self._live_window.destroy()
             except Exception:
                 pass
-            self.live_window = None
+            self._live_window = None
             return False
 
         screens = webview.screens
@@ -131,7 +131,7 @@ class DesktopAppAPI:
         live_path = get_resource_path('live.html')
         live_url = f'file:///{live_path.replace(os.sep, "/")}'
         
-        self.live_window = webview.create_window(
+        self._live_window = webview.create_window(
             title='CHURCH LIVE DISPLAY',
             url=live_url,
             screen=target_screen,
@@ -140,7 +140,7 @@ class DesktopAppAPI:
             easy_drag=False,
             background_color='#000000'
         )
-        self.live_window.events.closed += self.on_live_closed
+        self._live_window.events.closed += self._on_live_closed
         return True
 
 def main():
@@ -160,9 +160,9 @@ def main():
         easy_drag=False,
         background_color='#07080c'
     )
-    api.main_window = main_win
-    main_win.events.maximized += api.on_main_maximized
-    main_win.events.restored += api.on_main_restored
+    api._main_window = main_win
+    main_win.events.maximized += api._on_main_maximized
+    main_win.events.restored += api._on_main_restored
 
     webview.start(debug=False)
 
