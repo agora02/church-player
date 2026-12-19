@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Single state object
   const state = {
-    version: '3.0.2',
+    version: '3.0.3',
     playlist: [],
     pvwIndex: -1,
     pgmIndex: -1,
