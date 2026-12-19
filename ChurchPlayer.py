@@ -24,6 +24,7 @@ class DesktopAppAPI:
     def __init__(self):
         self.main_window = None
         self.live_window = None
+        self._is_maximized = False
 
     def minimize_window(self):
         if self.main_window:
@@ -31,13 +32,19 @@ class DesktopAppAPI:
 
     def maximize_window(self):
         if self.main_window:
-            # Toggle maximize/restore
-            if hasattr(self.main_window, 'is_maximized') and self.main_window.is_maximized:
+            if self._is_maximized:
                 self.main_window.restore()
-                self.main_window.is_maximized = False
             else:
                 self.main_window.maximize()
-                self.main_window.is_maximized = True
+
+    def on_main_maximized(self):
+        self._is_maximized = True
+
+    def on_main_restored(self):
+        self._is_maximized = False
+
+    def on_live_closed(self):
+        self.live_window = None
 
     def close_window(self):
         if self.live_window:
@@ -58,15 +65,16 @@ class DesktopAppAPI:
         
         def run_update():
             try:
-                import ssl
-                ctx = ssl._create_unverified_context()
                 temp_zip = os.path.join(tempfile.gettempdir(), 'ChurchPlayer_Latest.zip')
-                
+
                 req = urllib.request.Request(download_url, headers={'User-Agent': 'ChurchMediaMaster-Updater'})
-                with urllib.request.urlopen(req, context=ctx) as resp, open(temp_zip, 'wb') as out_f:
+                with urllib.request.urlopen(req, timeout=30) as resp, open(temp_zip, 'wb') as out_f:
                     shutil.copyfileobj(resp, out_f)
-                    
-                target_dir = os.path.dirname(os.path.abspath(sys.argv[0]))
+
+                if getattr(sys, 'frozen', False):
+                    target_dir = os.path.dirname(os.path.abspath(sys.executable))
+                else:
+                    target_dir = os.path.dirname(os.path.abspath(sys.argv[0]))
                 updater.apply_update_script(temp_zip, target_dir)
             except Exception as e:
                 print('Update download/apply error:', e)
@@ -102,7 +110,7 @@ class DesktopAppAPI:
             allow_multiple=True,
             file_types=file_types
         )
-        return result or []
+        return list(result) if result else []
 
     def toggle_live_window(self, screen_index=1):
         if self.live_window:
@@ -132,6 +140,7 @@ class DesktopAppAPI:
             easy_drag=False,
             background_color='#000000'
         )
+        self.live_window.events.closed += self.on_live_closed
         return True
 
 def main():
@@ -152,6 +161,8 @@ def main():
         background_color='#07080c'
     )
     api.main_window = main_win
+    main_win.events.maximized += api.on_main_maximized
+    main_win.events.restored += api.on_main_restored
 
     webview.start(debug=False)
 

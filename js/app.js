@@ -100,6 +100,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCloseUpdateModal = document.getElementById('btnCloseUpdateModal');
 
   let pendingDownloadUrl = null;
+  let currentAppVersion = '2.2.3';
+
+  // Convert raw Windows local path to a safe file:// URL
+  function toMediaUrl(rawPath) {
+    if (!rawPath) return '';
+    if (/^(blob:|file:|https?:)/i.test(rawPath)) return rawPath;
+    let normalized = rawPath.replace(/\\/g, '/');
+    if (!normalized.startsWith('/')) {
+      normalized = '/' + normalized;
+    }
+    return 'file://' + encodeURI(normalized).replace(/#/g, '%23').replace(/\?/g, '%3F');
+  }
 
   // Dynamically load version from native API
   async function loadAppVersion() {
@@ -107,6 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const v = await window.pywebview.api.get_version();
         if (v) {
+          currentAppVersion = v;
           btnCheckUpdate.textContent = `v${v} ✨`;
         }
       } catch (e) {}
@@ -126,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
           updateNotes.textContent = info.release_notes || '신규 기능 및 성능 개선이 포함되어 있습니다.';
           updateModal.classList.remove('hidden');
         } else if (manual) {
-          alert(`현재 최신 버전(v${info ? info.current_version : '2.1.0'})을 사용 중입니다.`);
+          alert(`현재 최신 버전(v${info ? info.current_version : currentAppVersion})을 사용 중입니다.`);
         }
       } catch (e) {
         if (manual) alert('업데이트 서버와 연결할 수 없습니다. 오프라인 상태입니다.');
@@ -420,12 +433,18 @@ document.addEventListener('DOMContentLoaded', () => {
     btnModeVideo.classList.add('active');
     btnModeMusic.classList.remove('active');
     updateAmbientColor('video');
+    if (currentPgmIndex >= 0 && playlist[currentPgmIndex]) {
+      sync.updateState({ mediaType: 'video' });
+    }
   };
   btnModeMusic.onclick = () => {
     currentMode = 'audio';
     btnModeMusic.classList.add('active');
     btnModeVideo.classList.remove('active');
     updateAmbientColor('audio');
+    if (currentPgmIndex >= 0 && playlist[currentPgmIndex]) {
+      sync.updateState({ mediaType: 'audio' });
+    }
   };
 
   // Volume
@@ -496,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const ext = dotIdx !== -1 ? name.slice(dotIdx).toLowerCase() : '';
       const isAudio = audioExts.includes(ext);
       const title = dotIdx !== -1 ? name.slice(0, dotIdx) : name;
-      const url = typeof f === 'string' ? f : URL.createObjectURL(f);
+      const url = typeof f === 'string' ? toMediaUrl(f) : URL.createObjectURL(f);
       playlist.push({
         name: name,
         title: title,
@@ -529,15 +548,28 @@ document.addEventListener('DOMContentLoaded', () => {
     playlist.forEach((item, idx) => {
       const li = document.createElement('li');
       li.className = `cue-item ${idx === currentPvwIndex ? 'selected' : ''}`;
-      li.innerHTML = `
-        <div class="cue-item-info">
-          <span class="cue-type-badge ${item.type}">${item.type === 'video' ? '🎬 비디오' : '🎵 찬양'}</span>
-          <span class="cue-title">${item.title}</span>
-        </div>
-        <button class="btn-del-item" title="삭제">
-          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
-        </button>
-      `;
+
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'cue-item-info';
+
+      const badgeSpan = document.createElement('span');
+      badgeSpan.className = `cue-type-badge ${item.type}`;
+      badgeSpan.textContent = item.type === 'video' ? '🎬 비디오' : '🎵 찬양';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'cue-title';
+      titleSpan.textContent = item.title;
+
+      infoDiv.appendChild(badgeSpan);
+      infoDiv.appendChild(titleSpan);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-del-item';
+      delBtn.title = '삭제';
+      delBtn.innerHTML = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>';
+
+      li.appendChild(infoDiv);
+      li.appendChild(delBtn);
 
       li.onclick = (e) => {
         if (e.target.closest('.btn-del-item')) {
@@ -546,6 +578,46 @@ document.addEventListener('DOMContentLoaded', () => {
           if (removed && removed.url && removed.url.startsWith('blob:')) {
             URL.revokeObjectURL(removed.url);
           }
+
+          // Adjust PVW index
+          if (idx < currentPvwIndex) {
+            currentPvwIndex -= 1;
+          } else if (idx === currentPvwIndex) {
+            currentPvwIndex = -1;
+            pvwVideo.pause();
+            pvwAudio.pause();
+            pvwVideo.src = '';
+            pvwAudio.src = '';
+            pvwVideo.classList.add('hidden');
+            pvwCanvas.classList.add('hidden');
+            pvwStandby.classList.remove('hidden');
+            pvwVis.stop();
+            pvwTitle.textContent = '미리보기 대기 중';
+          }
+
+          // Adjust PGM index
+          if (idx < currentPgmIndex) {
+            currentPgmIndex -= 1;
+          } else if (idx === currentPgmIndex) {
+            currentPgmIndex = -1;
+            pgmVideo.pause();
+            pgmAudio.pause();
+            pgmVideo.src = '';
+            pgmAudio.src = '';
+            pgmVideo.classList.add('hidden');
+            pgmCanvas.classList.add('hidden');
+            pgmStandby.classList.remove('hidden');
+            pgmVis.stop();
+            setPlayState(false);
+            topNowPlayingText.textContent = '송출 대기 중';
+            sync.updateState({
+              isPlaying: false,
+              mediaSrc: '',
+              mediaName: '',
+              currentTime: 0
+            });
+          }
+
           renderCueList();
           return;
         }
@@ -570,13 +642,34 @@ document.addEventListener('DOMContentLoaded', () => {
     playlist = [];
     currentPvwIndex = -1;
     currentPgmIndex = -1;
+    pvwVideo.pause();
+    pvwAudio.pause();
+    pgmVideo.pause();
+    pgmAudio.pause();
     pvwVideo.src = '';
     pvwAudio.src = '';
     pgmVideo.src = '';
     pgmAudio.src = '';
+    pvwVideo.classList.add('hidden');
+    pvwCanvas.classList.add('hidden');
+    pgmVideo.classList.add('hidden');
+    pgmCanvas.classList.add('hidden');
+    pvwVis.stop();
+    pgmVis.stop();
     pvwStandby.classList.remove('hidden');
     pgmStandby.classList.remove('hidden');
+    setPlayState(false);
+    seekSlider.value = 0;
+    seekSlider.style.setProperty('--progress', '0%');
+    lblCurrentTime.textContent = '00:00';
+    lblTotalTime.textContent = '00:00';
     topNowPlayingText.textContent = '송출 대기 중';
+    sync.updateState({
+      isPlaying: false,
+      mediaSrc: '',
+      mediaName: '',
+      currentTime: 0
+    });
     renderCueList();
   };
 
@@ -603,7 +696,10 @@ document.addEventListener('DOMContentLoaded', () => {
   btnOpenLive.onclick = async () => {
     const selectedScreenIndex = parseInt(selScreenChoice.value, 10) || 0;
     if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_live_window) {
-      window.pywebview.api.toggle_live_window(selectedScreenIndex);
+      const opened = await window.pywebview.api.toggle_live_window(selectedScreenIndex);
+      // Immediately route audio before first heartbeat arrives to prevent brief double audio
+      isLiveConnected = Boolean(opened);
+      updateAudioRouting();
     } else {
       await displayManager.openLiveWindow();
     }

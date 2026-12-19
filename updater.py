@@ -12,9 +12,8 @@ import tempfile
 import subprocess
 import zipfile
 import shutil
-import ssl
 
-CURRENT_VERSION = "2.2.2"
+CURRENT_VERSION = "2.2.3"
 GITHUB_REPO_API = "https://api.github.com/repos/agora02/church-player/releases/latest"
 
 def parse_ver(v_str):
@@ -30,12 +29,11 @@ def get_current_version():
 def check_update_sync(api_url=GITHUB_REPO_API):
     """Checks GitHub releases API for newer version."""
     try:
-        ctx = ssl._create_unverified_context()
         req = urllib.request.Request(
             api_url,
             headers={'User-Agent': 'ChurchMediaMaster-Updater'}
         )
-        with urllib.request.urlopen(req, timeout=5, context=ctx) as response:
+        with urllib.request.urlopen(req, timeout=5) as response:
             if response.status != 200:
                 return {'has_update': False, 'current_version': CURRENT_VERSION}
             
@@ -73,8 +71,13 @@ def check_update_sync(api_url=GITHUB_REPO_API):
         'message': '최신 버전을 사용하고 있습니다.'
     }
 
+def _ps_escape(value):
+    return str(value).replace("'", "''")
+
 def apply_update_script(zip_path, target_dir):
     """Cleanly terminates existing process, replaces application and starts the new version."""
+    safe_zip = _ps_escape(zip_path)
+    safe_target = _ps_escape(target_dir)
     bat_content = f"""@echo off
 chcp 65001 > nul
 title Church Media Master Update
@@ -84,7 +87,7 @@ echo ==========================================
 taskkill /F /IM ChurchPlayer.exe > nul 2>&1
 timeout /t 1 /nobreak > nul
 
-powershell -NoProfile -Command "Expand-Archive -Path '{zip_path}' -DestinationPath '{target_dir}' -Force"
+powershell -NoProfile -Command "Expand-Archive -LiteralPath '{safe_zip}' -DestinationPath '{safe_target}' -Force"
 del /f /q "{zip_path}" > nul 2>&1
 
 start "" "{os.path.join(target_dir, 'ChurchPlayer.exe')}"
@@ -92,7 +95,7 @@ del "%~f0"
 exit
 """
     temp_bat = os.path.join(tempfile.gettempdir(), 'church_player_updater.bat')
-    with open(temp_bat, 'w', encoding='cp949', errors='replace') as f:
+    with open(temp_bat, 'w', encoding='utf-8', newline='\r\n') as f:
         f.write(bat_content)
     
     subprocess.Popen(['cmd.exe', '/c', temp_bat], shell=False)

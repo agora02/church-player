@@ -26,7 +26,20 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 2. Standby / Logo (Dissolve)
-      if (state.isLogo || !state.mediaSrc) {
+      if (!state.mediaSrc) {
+        currentSrc = '';
+        liveStandby.classList.remove('hidden');
+        liveVideo.classList.add('hidden');
+        liveCanvas.classList.add('hidden');
+        liveVideo.pause();
+        liveAudio.pause();
+        liveVideo.src = '';
+        liveAudio.src = '';
+        visualizer.stop();
+        return;
+      }
+
+      if (state.isLogo) {
         liveStandby.classList.remove('hidden');
         liveVideo.classList.add('hidden');
         liveCanvas.classList.add('hidden');
@@ -72,8 +85,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 6. High-Precision Play / Pause & Time Sync (Threshold: 0.15s)
-      if (state.currentTime !== undefined && Math.abs(targetEl.currentTime - state.currentTime) > 0.15) {
-        targetEl.currentTime = state.currentTime;
+      if (
+        state.currentTime !== undefined &&
+        Number.isFinite(state.currentTime) &&
+        targetEl.readyState >= 1 &&
+        Math.abs(targetEl.currentTime - state.currentTime) > 0.15
+      ) {
+        try {
+          targetEl.currentTime = state.currentTime;
+        } catch (err) {
+          console.warn('[Live] Seek sync notice:', err);
+        }
       }
 
       if (state.isPlaying) {

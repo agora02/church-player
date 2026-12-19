@@ -17,7 +17,7 @@ import webview
 APP_NAME = "Church Media Master"
 APP_DISPLAY_NAME = "Church Media Master Pro"
 APP_EXE = "ChurchPlayer.exe"
-APP_VERSION = "2.2.2"
+APP_VERSION = "2.2.3"
 REG_UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ChurchMediaMaster"
 DEFAULT_INSTALL_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Programs", "ChurchPlayer")
 
@@ -51,23 +51,25 @@ def get_real_startmenu_path():
         pass
     return os.path.join(os.environ.get('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
 
+def _ps_escape(value):
+    return str(value).replace("'", "''")
+
 def create_shortcut(target_path, shortcut_path, icon_path, working_dir):
-    vbs_script = f"""
-    Set oWS = WScript.CreateObject("WScript.Shell")
-    sLinkFile = "{shortcut_path}"
-    Set oLink = oWS.CreateShortcut(sLinkFile)
-    oLink.TargetPath = "{target_path}"
-    oLink.WorkingDirectory = "{working_dir}"
-    oLink.IconLocation = "{icon_path},0"
-    oLink.Save
-    """
-    vbs_file = os.path.join(os.environ.get("TEMP", "C:\\Temp"), "create_shortcut.vbs")
+    ps_script = (
+        "$ws = New-Object -ComObject WScript.Shell; "
+        f"$s = $ws.CreateShortcut('{_ps_escape(shortcut_path)}'); "
+        f"$s.TargetPath = '{_ps_escape(target_path)}'; "
+        f"$s.WorkingDirectory = '{_ps_escape(working_dir)}'; "
+        f"$s.IconLocation = '{_ps_escape(icon_path)},0'; "
+        "$s.Save()"
+    )
     try:
-        with open(vbs_file, "w", encoding="cp949", errors="replace") as f:
-            f.write(vbs_script)
-        subprocess.run(["cscript", "//nologo", vbs_file], check=False)
-        if os.path.exists(vbs_file):
-            os.remove(vbs_file)
+        subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
     except Exception as e:
         print("Shortcut creation error:", e)
 
@@ -99,7 +101,9 @@ def create_uninstaller_script(install_dir):
     """Generates the official uninstall.bat inside install directory."""
     desktop = get_real_desktop_path()
     start_menu = get_real_startmenu_path()
-    
+    safe_dir = _ps_escape(install_dir)
+    safe_reg = _ps_escape(REG_UNINSTALL_KEY)
+
     script = f"""@echo off
 chcp 65001 > nul
 title Church Media Master 삭제
@@ -113,10 +117,10 @@ taskkill /F /IM {APP_EXE} > nul 2>&1
 del /f /q "{os.path.join(desktop, f'{APP_NAME}.lnk')}" > nul 2>&1
 del /f /q "{os.path.join(start_menu, f'{APP_NAME}.lnk')}" > nul 2>&1
 
-powershell -NoProfile -Command "Remove-Item -Path 'HKCU:\\{REG_UNINSTALL_KEY}' -Recurse -Force -ErrorAction SilentlyContinue"
+powershell -NoProfile -Command "Remove-Item -Path 'HKCU:\\{safe_reg}' -Recurse -Force -ErrorAction SilentlyContinue"
 
 cd /d "%TEMP%"
-powershell -NoProfile -Command "Start-Sleep -Seconds 1; Remove-Item -Path '{install_dir}' -Recurse -Force -ErrorAction SilentlyContinue"
+powershell -NoProfile -Command "Start-Sleep -Seconds 1; Remove-Item -LiteralPath '{safe_dir}' -Recurse -Force -ErrorAction SilentlyContinue"
 
 echo.
 echo 삭제가 완료되었습니다.
@@ -124,7 +128,7 @@ timeout /t 2 /nobreak > nul
 exit
 """
     uninst_path = os.path.join(install_dir, "uninstall.bat")
-    with open(uninst_path, "w", encoding="cp949", errors="replace") as f:
+    with open(uninst_path, "w", encoding="utf-8", newline="\r\n") as f:
         f.write(script)
 
 class InstallerAPI:
@@ -167,7 +171,9 @@ class InstallerAPI:
                 time.sleep(0.3)
 
                 os.makedirs(target_dir, exist_ok=True)
-                zip_src = get_resource_path("ChurchPlayer_v2.2.2.zip")
+                zip_src = get_resource_path("ChurchPlayer_v2.2.3.zip")
+                if not os.path.exists(zip_src):
+                    zip_src = get_resource_path("ChurchPlayer_v2.2.2.zip")
                 if not os.path.exists(zip_src):
                     zip_src = get_resource_path("ChurchPlayer_v2.2.1.zip")
                 if not os.path.exists(zip_src):
@@ -260,7 +266,17 @@ class InstallerAPI:
 def main():
     # If run with /uninstall argument
     if len(sys.argv) > 1 and sys.argv[1].lower() in ['/uninstall', '-uninstall', '/u']:
+        subprocess.run(["taskkill", "/F", "/IM", APP_EXE], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for sc_dir in (get_real_desktop_path(), get_real_startmenu_path()):
+            sc_path = os.path.join(sc_dir, f"{APP_NAME}.lnk")
+            if os.path.exists(sc_path):
+                try:
+                    os.remove(sc_path)
+                except Exception:
+                    pass
         unregister_windows_app()
+        if os.path.exists(DEFAULT_INSTALL_DIR):
+            shutil.rmtree(DEFAULT_INSTALL_DIR, ignore_errors=True)
         return
 
     html_path = get_resource_path("installer.html")
