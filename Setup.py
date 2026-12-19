@@ -296,7 +296,7 @@ def main():
         width=550,
         height=470,
         resizable=False,
-        background_color="#0b0d14"
+        background_color="#0c0c0e"
     )
     api._window = win
     webview.start(debug=False)

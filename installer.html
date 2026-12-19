@@ -3,342 +3,364 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Church Media Master 설치 마법사</title>
+  <title>Church Media Master 설치 관리자</title>
   <link rel="icon" type="image/png" href="app_icon.png">
   <style>
     :root {
-      --bg: #0b0d14;
-      --card: rgba(18, 24, 38, 0.88);
-      --border: rgba(255, 255, 255, 0.09);
-      --accent: #3b82f6;
-      --danger: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --dim: #64748b;
-      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+      --bg: #0c0c0e;
+      --panel: #141417;
+      --surface: #1c1c20;
+      --hover: #25252b;
+      --line: #27272c;
+      --line-strong: #3a3a42;
+      --ink: #ececef;
+      --ink-2: #a1a1aa;
+      --ink-3: #6b6b76;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --red: #dc2626;
+      --font: "Pretendard", "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "Malgun Gothic", sans-serif; }
-    body {
-      background-color: var(--bg);
-      color: var(--text);
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
       width: 100vw;
       height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.4;
       overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 22px 24px;
     }
 
-    .ambient-glow {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
 
-    .installer-container {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Header */
-    .header-row {
+    /* Top Header */
+    .inst-header {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
     }
     .logo-img {
-      width: 52px;
-      height: 52px;
-      border-radius: 13px;
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      flex-shrink: 0;
     }
-    .header-text h1 {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: #ffffff;
-    }
-    .header-text p {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    /* Card (Zero-Lag Solid Dark Card) */
-    .glass-card {
-      background: #111726;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
+    .header-meta {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      gap: 2px;
+      min-width: 0;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .title-row h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .ver-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* Main Body */
+    .inst-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px 20px;
+      overflow: hidden;
+    }
+
+    .notice-bar {
+      padding: 8px 10px;
+      background: #141c2c;
+      border: 1px solid #1e3a5f;
+      border-left: 3px solid var(--blue);
+      border-radius: 3px;
+      font-size: 11px;
+      color: #bfdbfe;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .field-label {
       font-size: 10px;
       font-weight: 700;
-      color: var(--dim);
-      text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin-bottom: 4px;
-      display: block;
+      text-transform: uppercase;
+      color: var(--ink-3);
     }
     .path-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
     .path-input {
       flex: 1;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      color: #ffffff;
+      height: 30px;
+      padding: 0 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--ink);
+      font-family: var(--mono);
       font-size: 11px;
       outline: none;
     }
-    .btn-browse {
-      padding: 7px 12px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 160ms var(--ease);
-    }
-    .btn-browse:hover {
-      background: rgba(255, 255, 255, 0.12);
+    .path-input:focus {
+      border-color: var(--blue);
     }
 
-    /* Existing Install Notice */
-    .existing-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(59, 130, 246, 0.12);
-      border: 1px solid rgba(59, 130, 246, 0.3);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 11px;
-      color: #93c5fd;
-    }
-
-    /* Options */
-    .options-group {
+    /* Options List */
+    .options-box {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 4px;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--panel);
     }
-    .option-row {
+    .opt-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
-      color: var(--text);
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--ink-2);
       cursor: pointer;
     }
-    .apple-switch {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 34px;
-      height: 19px;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 20px;
-      position: relative;
-      outline: none;
-      cursor: pointer;
-      transition: background 200ms var(--ease);
+    .opt-row + .opt-row {
+      border-top: 1px solid var(--line);
     }
-    .apple-switch:checked {
-      background: var(--accent);
-    }
-    .apple-switch::before {
-      content: '';
-      position: absolute;
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: #ffffff;
-      top: 2px;
-      left: 2px;
-      transition: transform 200ms var(--ease);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-    }
-    .apple-switch:checked::before {
-      transform: translateX(15px);
+    .opt-row:hover {
+      background: var(--surface);
+      color: var(--ink);
     }
 
-    /* Progress Area */
-    .progress-box {
+    .desk-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 16px;
+      background: #2c2c33;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      position: relative;
+      cursor: pointer;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .desk-switch::before {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #d4d4d8;
+      top: 2px;
+      left: 2px;
+      transition: transform 120ms ease;
+    }
+    .desk-switch:checked {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    .desk-switch:checked::before {
+      transform: translateX(14px);
+      background: #ffffff;
+    }
+
+    /* Progress */
+    .progress-area {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      gap: 6px;
+      margin-top: auto;
     }
     .progress-track {
       width: 100%;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 3px;
+      height: 4px;
+      background: var(--surface);
+      border-radius: 2px;
       overflow: hidden;
     }
     .progress-fill {
-      height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #818cf8);
-      border-radius: 3px;
-      transition: width 200ms var(--ease);
+      height: 100%;
+      background: var(--blue);
+      transition: width 160ms ease;
     }
-    .status-text {
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    /* Footer Actions */
-    .footer-actions {
-      position: relative;
-      z-index: 1;
+    .status-line {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-top: 10px;
+      font-size: 11px;
+      color: var(--ink-3);
     }
-    .footer-left {
+    .status-pct {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-2);
+    }
+
+    /* Footer */
+    .inst-footer {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
     }
     .footer-right {
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
 
-    .btn-secondary {
-      padding: 8px 16px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
+    .btn {
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 160ms var(--ease);
+      outline: none;
     }
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+    .btn:hover:not(:disabled) {
+      background: var(--hover);
+      border-color: var(--line-strong);
     }
-    .btn-danger {
-      padding: 8px 14px;
-      border-radius: 9px;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: #fca5a5;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 160ms var(--ease);
+    .btn:focus-visible {
+      border-color: var(--blue);
     }
-    .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.25);
-      color: #ffffff;
-    }
-    .btn-primary {
-      padding: 8px 22px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
-      transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
-    }
-    .btn-primary:hover {
-      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
-    }
-    .btn-primary:active {
-      transform: scale(0.97);
-    }
-    .btn-primary:disabled, .btn-danger:disabled {
-      opacity: 0.6;
+    .btn:disabled {
+      opacity: 0.5;
       cursor: not-allowed;
-      transform: none;
     }
 
-    .hidden { display: none !important; }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: #3f1f24;
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #3f181c;
+      border-color: #7f1d1d;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
-  <div class="ambient-glow"></div>
+  <header class="inst-header">
+    <img src="app_icon.png" alt="" class="logo-img">
+    <div class="header-meta">
+      <div class="title-row">
+        <h1>Church Media Master</h1>
+        <span class="ver-tag">v3.0.0</span>
+      </div>
+      <span class="header-sub" id="headerSubText">Windows 설치 및 업데이트 관리자</span>
+    </div>
+  </header>
 
-  <div class="installer-container">
-    <!-- Header -->
-    <div class="header-row">
-      <img src="app_icon.png" alt="Church Media Logo" class="logo-img">
-      <div class="header-text">
-        <h1>Church Media Master Pro</h1>
-        <p id="headerSubText">스마트 예배 & 미디어 방송 통합 콘솔 v3.0.0 설치 관리자</p>
+  <main class="inst-body">
+    <div id="existingNotice" class="notice-bar hidden">
+      기존 설치본이 감지되었습니다. 업데이트하거나 완전히 삭제할 수 있습니다.
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="txtInstallDir">설치 경로</label>
+      <div class="path-row">
+        <input type="text" id="txtInstallDir" class="path-input" placeholder="기본 설치 경로 확인 중...">
+        <button type="button" id="btnBrowse" class="btn">찾아보기</button>
       </div>
     </div>
 
-    <!-- Form Card -->
-    <div class="glass-card">
-      <div id="existingNotice" class="existing-badge hidden">
-        <span>ℹ️ 기존에 설치된 프로그램이 감지되었습니다. 최신 버전으로 업데이트하거나 삭제할 수 있습니다.</span>
-      </div>
+    <div class="options-box">
+      <label class="opt-row">
+        <span>바탕화면 바로가기 생성</span>
+        <input type="checkbox" id="chkDesktop" checked class="desk-switch">
+      </label>
+      <label class="opt-row">
+        <span>시작 메뉴 등록</span>
+        <input type="checkbox" id="chkStartMenu" checked class="desk-switch">
+      </label>
+      <label class="opt-row">
+        <span>완료 후 바로 실행</span>
+        <input type="checkbox" id="chkRunAfter" checked class="desk-switch">
+      </label>
+    </div>
 
-      <div>
-        <label class="field-label">설치 경로</label>
-        <div class="path-row">
-          <input type="text" id="txtInstallDir" class="path-input" placeholder="기본 설치 경로 로드 중...">
-          <button id="btnBrowse" class="btn-browse" title="폴더 찾아보기">📁 변경</button>
-        </div>
+    <div class="progress-area">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
       </div>
-
-      <div class="options-group">
-        <label class="option-row">
-          <span>바탕화면에 바로가기 아이콘 생성</span>
-          <input type="checkbox" id="chkDesktop" checked class="apple-switch">
-        </label>
-        <label class="option-row">
-          <span>시작 메뉴에 프로그램 등록</span>
-          <input type="checkbox" id="chkStartMenu" checked class="apple-switch">
-        </label>
-        <label class="option-row">
-          <span>작업 완료 후 프로그램 바로 실행</span>
-          <input type="checkbox" id="chkRunAfter" checked class="apple-switch">
-        </label>
-      </div>
-
-      <div class="progress-box">
-        <div class="progress-track">
-          <div class="progress-fill" id="progressFill"></div>
-        </div>
-        <span class="status-text" id="statusText">준비 완료. 원하는 작업을 선택하세요.</span>
+      <div class="status-line">
+        <span id="statusText">준비 완료</span>
+        <span class="status-pct" id="statusPct">0%</span>
       </div>
     </div>
-  </div>
+  </main>
 
-  <!-- Footer Actions -->
-  <div class="footer-actions">
-    <div class="footer-left">
-      <button id="btnUninstall" class="btn-danger hidden" title="프로그램 및 바로가기를 완전히 삭제합니다">🗑️ 프로그램 삭제</button>
+  <footer class="inst-footer">
+    <div>
+      <button type="button" id="btnUninstall" class="btn btn-danger hidden">삭제</button>
     </div>
     <div class="footer-right">
-      <button id="btnCancel" class="btn-secondary">닫기</button>
-      <button id="btnInstall" class="btn-primary">🚀 설치 시작</button>
+      <button type="button" id="btnCancel" class="btn">닫기</button>
+      <button type="button" id="btnInstall" class="btn btn-primary">설치</button>
     </div>
-  </div>
+  </footer>
 
   <script>
     async function checkState() {
@@ -350,15 +372,21 @@
 
       if (window.pywebview && window.pywebview.api) {
         try {
-          const dir = await window.pywebview.api.get_default_dir();
-          if (dir) txtInstallDir.value = dir;
-
+          if (!txtInstallDir.value) {
+            const dir = await window.pywebview.api.get_default_dir();
+            if (dir) txtInstallDir.value = dir;
+          }
           const isInstalled = await window.pywebview.api.check_installed(txtInstallDir.value);
           if (isInstalled) {
             existingNotice.classList.remove('hidden');
             btnUninstall.classList.remove('hidden');
-            btnInstall.textContent = '🔄 최신 버전으로 업데이트';
-            headerSubText.textContent = '기존 설치본 관리 (업데이트 및 완전 삭제)';
+            btnInstall.textContent = '업데이트';
+            headerSubText.textContent = '기존 설치본 관리 (업데이트 / 삭제)';
+          } else {
+            existingNotice.classList.add('hidden');
+            btnUninstall.classList.add('hidden');
+            btnInstall.textContent = '설치';
+            headerSubText.textContent = 'Windows 설치 및 업데이트 관리자';
           }
         } catch (e) {}
       }
@@ -375,6 +403,7 @@
       const btnCancel = document.getElementById('btnCancel');
       const progressFill = document.getElementById('progressFill');
       const statusText = document.getElementById('statusText');
+      const statusPct = document.getElementById('statusPct');
 
       window.addEventListener('pywebviewready', checkState);
       setTimeout(checkState, 300);
@@ -395,14 +424,16 @@
         }
       };
 
-      // Install / Update action
-      btnInstall.onclick = async () => {
-        btnInstall.disabled = true;
-        btnInstall.textContent = '처리 진행 중...';
-        btnCancel.disabled = true;
-        btnBrowse.disabled = true;
-        btnUninstall.disabled = true;
+      function setBusy(busy) {
+        btnInstall.disabled = busy;
+        btnCancel.disabled = busy;
+        btnBrowse.disabled = busy;
+        btnUninstall.disabled = busy;
+      }
 
+      btnInstall.onclick = async () => {
+        setBusy(true);
+        btnInstall.textContent = '진행 중...';
         if (window.pywebview && window.pywebview.api) {
           await window.pywebview.api.start_install({
             install_dir: txtInstallDir.value,
@@ -413,29 +444,25 @@
         }
       };
 
-      // Uninstall action
       btnUninstall.onclick = async () => {
-        if (!confirm('정말로 Church Media Master를 컴퓨터에서 완전히 삭제하시겠습니까?\n(바탕화면 및 시작 메뉴 바로가기도 함께 정리됩니다)')) {
+        if (!confirm('Church Media Master를 완전히 삭제하시겠습니까?\n(바탕화면 및 시작 메뉴 바로가기도 함께 제거됩니다)')) {
           return;
         }
-
-        btnInstall.disabled = true;
-        btnCancel.disabled = true;
-        btnBrowse.disabled = true;
-        btnUninstall.disabled = true;
-        btnUninstall.textContent = '삭제 진행 중...';
-
+        setBusy(true);
+        btnUninstall.textContent = '삭제 중...';
         if (window.pywebview && window.pywebview.api) {
           await window.pywebview.api.start_uninstall(txtInstallDir.value);
         }
       };
 
       window.updateProgress = (percent, msg) => {
-        progressFill.style.width = percent + '%';
+        const p = Math.max(0, Math.min(100, percent));
+        progressFill.style.width = p + '%';
+        statusPct.textContent = p + '%';
         statusText.textContent = msg;
-        if (percent >= 100) {
-          statusText.style.color = '#38bdf8';
-          btnInstall.textContent = '🎉 완료됨';
+        if (p >= 100) {
+          statusText.style.color = '#93c5fd';
+          btnInstall.textContent = '완료';
         }
       };
     });
